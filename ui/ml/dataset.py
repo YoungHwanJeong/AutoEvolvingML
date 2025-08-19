@@ -1,0 +1,38 @@
+# ...existing code...
+import os
+import json
+from PIL import Image
+
+# YOLO 포맷 변환 함수
+# labels_dir: 라벨링 데이터 폴더 (labels/<version>/)
+# images_dir: 이미지 폴더
+# output_dir: YOLO 포맷 라벨 저장 폴더
+# class_map: {class_name: class_id}
+def convert_labels_to_yolo(labels_dir, images_dir, output_dir, class_map):
+    os.makedirs(output_dir, exist_ok=True)
+    for label_file in os.listdir(labels_dir):
+        if not label_file.endswith('.json'):
+            continue
+        image_name = label_file.replace('.json', '')
+        image_path = os.path.join(images_dir, image_name)
+        if not os.path.exists(image_path):
+            continue
+        with open(os.path.join(labels_dir, label_file), 'r') as f:
+            labels = json.load(f)
+        img = Image.open(image_path)
+        w, h = img.width, img.height
+        yolo_lines = []
+        for label in labels:
+            cls = label['class']
+            class_id = class_map.get(cls, -1)
+            if class_id == -1:
+                continue
+            x1, y1, x2, y2 = label['bbox']
+            x_center = ((x1 + x2) / 2) / w
+            y_center = ((y1 + y2) / 2) / h
+            box_w = (x2 - x1) / w
+            box_h = (y2 - y1) / h
+            yolo_lines.append(f"{class_id} {x_center:.6f} {y_center:.6f} {box_w:.6f} {box_h:.6f}")
+        with open(os.path.join(output_dir, image_name + '.txt'), 'w') as f:
+            f.write('\n'.join(yolo_lines))
+# ...existing code...
